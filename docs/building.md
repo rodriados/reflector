@@ -1,6 +1,6 @@
 # Building and integrating Reflector
 
-[Quick start](../README.md#quick-start) · [Using Reflector](usage.md)
+[Example](../README.md#example) · [Using Reflector](usage.md)
 
 Reflector requires C++17 and [SuperTuple](https://github.com/rodriados/supertuple).
 Both libraries are header-only. Choose the integration that matches how you build
@@ -8,7 +8,7 @@ your application.
 
 ## Embed a checkout with CMake
 
-Place Reflector in `external/reflector` and save the [quick start](../README.md#quick-start)
+Place Reflector in `external/reflector` and save the [example](../README.md#example)
 as `main.cpp`. Use this top-level `CMakeLists.txt`.
 
 ```cmake
@@ -55,7 +55,7 @@ packages in the same prefix.
 ## Use the packed header
 
 Download `reflector.h` from the [releases](https://github.com/rodriados/reflector/releases)
-or generate it from a checkout using the commands below. Replace the quick start's
+or generate it from a checkout using the commands below. Replace the example's
 `#include <reflector/api.h>` with `#include <reflector.h>`. Put `reflector.h` and
 SuperTuple's packed `supertuple.h` in an `include/` directory beside `main.cpp`.
 
@@ -98,3 +98,21 @@ cmake --build build-gcc --target ReflectorPackSourceCode
 The target runs [pack.py](../support/pack.py) using [.packconfig](../.packconfig).
 It follows project includes from [api.h](../src/reflector/api.h) and writes `build-gcc/reflector.h`.
 Regenerate it after changing source headers. SuperTuple remains an external dependency.
+
+## Verify both distributions
+
+Run the same downstream checks as CI from the repository root after building Reflector.
+Use a separate build directory for each compiler.
+
+```sh
+CXX=g++ bash test/consumer/check.sh build-gcc
+```
+
+The script installs into `build-gcc/install` and builds two C++17 applications in
+`build-gcc/test/consumer`. One uses `find_package(Reflector CONFIG REQUIRED)`. The other
+includes the generated `reflector.h` with automatic discovery disabled and only
+SuperTuple's source headers as a dependency. Both applications check that writes
+through structured bindings reach the original object.
+
+If you supplied `FETCHCONTENT_SOURCE_DIR_SUPERTUPLE` at configure time, pass that
+source directory as the second argument to the script.

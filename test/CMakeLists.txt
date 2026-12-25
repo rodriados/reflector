@@ -10,6 +10,9 @@ find_package(Catch2 REQUIRED)
 # By doing this, we avoid the need to manually add new tests to this file.
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS *.cpp)
 
+# The standalone consumer project has its own main function.
+list(FILTER TEST_SOURCES EXCLUDE REGEX "/test/consumer/")
+
 # Configure the test target and makes it available as an executable. This executable
 # should be responsible for running all tests listed in the repository.
 add_executable(ReflectorTest ${TEST_SOURCES})

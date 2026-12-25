@@ -1,6 +1,6 @@
 # Using Reflector
 
-[Quick start](../README.md#quick-start) · [Build and installation](building.md)
+[Example](../README.md#example) · [Build and installation](building.md)
 
 ## Choosing a provider
 
@@ -11,6 +11,9 @@ For an explicit provider, specialize `reflector::provider_t<T>` before the first
 use of `reflection_t<T>`. Put the specialization in a header alongside the type so
 every translation unit sees the same description. Its static `provide()` function
 returns `reflector::provide(&T::first, &T::second, ...)`.
+
+An explicit provider can describe fields and array elements without default constructors.
+Reflector binds references to the elements you already initialized.
 
 **List every non-static data member in declaration order.** Reflector uses the types
 of the member pointers and discards their values. Reversing two members of the same
@@ -81,10 +84,14 @@ be known at compile time.
 | `view_t::reference_tuple_t` | SuperTuple of references used by the view |
 
 Use `auto& value = view.get<0>();` to keep a reference. Plain `auto value` copies
-the field. Copying the view itself keeps references to the same object. A view does
-not extend the object's lifetime. Use mutable objects for writes. Reflector removes
-top-level cv-qualifiers when selecting a provider, so a const target can still expose
-mutable references. Writing through one to a const object is undefined behavior.
+the field. Copying the view itself keeps references to the same object. Both the
+view constructor and `member<I>()` require an lvalue. Keep the object alive for as
+long as you use any of its field references.
+
+One provider for `T` also handles `const T`, `volatile T` and `const volatile T`.
+Indexed access, structured bindings and `member<I>()` preserve the target's qualifiers.
+For example, an `int` field of a `const T` yields a `const int&`. Making the view
+itself const still allows writes through mutable references.
 
 ## Visiting fields
 
@@ -114,6 +121,10 @@ int main()
 ```
 
 ## Checking a layout
+
+Use `offset<I>()` at runtime for portable C++17 code. Although the function is
+declared `constexpr`, Clang rejects its pointer conversions in constant expressions.
+See [issue #1](https://github.com/rodriados/reflector/issues/1) for a reproducer.
 
 Reflector models each field using storage of the same size and alignment in a SuperTuple.
 It checks the total size and alignment against the target and computes offsets from

@@ -23,9 +23,8 @@ jobs:
         run: |
           cmake -S . -B build
 
-      - name: Pack source code
-        run: |
-          cmake --build build --target ReflectorPackSourceCode
+      - name: Pack and verify both distributions
+        run: bash test/consumer/check.sh build
 
       - name: Draft release with packed source code
         uses: softprops/action-gh-release@v2

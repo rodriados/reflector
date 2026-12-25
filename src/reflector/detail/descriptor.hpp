@@ -6,9 +6,10 @@
  */
 #pragma once
 
-#include <utility>
+#include <cstdint>
 
 #include <reflector/environment.h>
+#include <reflector/detail/utility.hpp>
 #include <reflector/thirdparty/supertuple.h>
 
 REFLECTOR_BEGIN_NAMESPACE
@@ -51,8 +52,16 @@ namespace detail
             };
 
         public:
+            /**
+             * Binds each field with the qualifiers of the reflected instance.
+             * @tparam U The qualified target type.
+             */
+            template <typename U>
+            using qualified_reference_tuple_t = supertuple::tuple_t<copy_qualifiers_t<U, R>&...>;
+
+        public:
             using reflection_tuple_t = supertuple::tuple_t<R...>;
-            using reference_tuple_t = supertuple::tuple_t<R&...>;
+            using reference_tuple_t = qualified_reference_tuple_t<T>;
             using storage_tuple_t = supertuple::tuple_t<storage_t<sizeof(R), alignof(R)>...>;
 
         static_assert(

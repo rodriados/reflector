@@ -27,9 +27,10 @@ include `<reflector/api.h>` and link the CMake interface target `Reflector::Refl
   indentation, `_t` type names and Doxygen comments. Use the namespace and CUDA annotation
   macros from `src/reflector/environment.h`.
 - Add Catch2 regression coverage for fixes and new behavior. CMake discovers `*.cpp`
-  files under `test/` automatically. Follow `test/reflector.cpp` for paired automatic
-  and explicit cases. Check reference types with `STATIC_REQUIRE` and compare addresses
-  with `REQUIRE`, especially when changing padding, array handling or field order.
+  files under `test/` except for the standalone project in `test/consumer/`. Follow
+  `test/reflector.cpp` for paired automatic and explicit cases. Check reference types
+  with `STATIC_REQUIRE` and compare addresses with `REQUIRE`, especially when changing
+  padding, array handling or field order.
 - Update `README.md` when public usage changes. CMake reads the release version from
   `src/reflector/version.h`.
 

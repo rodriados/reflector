@@ -54,16 +54,16 @@ struct provider_t
 namespace detail
 {
     /**
-     * Flattens an unary tuple by its array elements.
-     * @tparam T The unary tuple type to be flattened.
-     * @return The flattened unary tuple type.
+     * Describes a field as a tuple with one entry per array element.
+     * @tparam T The declared field type.
+     * @tparam E The element type after removing all array extents.
+     * @tparam N The number of elements, or one for a non-array field.
      */
     template <
         typename T
       , typename E = std::remove_all_extents_t<T>
       , size_t N   = sizeof(T) / sizeof(E)>
-    REFLECTOR_CUDA_CONSTEXPR auto flatten(supertuple::tuple_t<T>) noexcept
-    -> typename supertuple::ntuple_t<E, N>::base_tuple_t;
+    using flattened_tuple_t = typename supertuple::ntuple_t<E, N>::base_tuple_t;
 }
 
 /**
@@ -81,11 +81,8 @@ REFLECTOR_CUDA_CONSTEXPR auto provide(R T::*...) noexcept
     // manually provided, these array fields become a single index in the reflection.
     // This behaviour difference is not useful. Therefore, we must flatten these
     // array fields to produce consistent behaviour between different mechanisms.
-    using loophole_tuple_t = decltype(
-        supertuple::concat(
-            decltype(detail::flatten(supertuple::tuple_t<R>())){}...));
-
-    return detail::descriptor_t<T, std::decay_t<loophole_tuple_t>>();
+    using tuple_t = decltype(supertuple::concat(std::declval<detail::flattened_tuple_t<R>>()...));
+    return detail::descriptor_t<T, std::decay_t<tuple_t>>();
 }
 
 REFLECTOR_END_NAMESPACE

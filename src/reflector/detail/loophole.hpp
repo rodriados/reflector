@@ -22,7 +22,6 @@
  * for prohibiting them is as yet undetermined.
  */
 #include <cstddef>
-#include <cstdint>
 #include <utility>
 
 #include <reflector/environment.h>
@@ -136,6 +135,8 @@ namespace detail
         return sizeof...(I) - 1;
     }
 
+REFLECTOR_DISABLE_CLANG_WARNING_BEGIN("-Wmissing-braces")
+
     /**
      * Recursively counts the number of property members in the target type of a
      * reflection processing, by trying to construct the type with an increasing
@@ -159,6 +160,8 @@ namespace detail
     template <typename T, size_t ...I, size_t = sizeof(T{decoy_t<T, I>()...})>
     REFLECTOR_CUDA_CONSTEXPR auto loophole1(std::index_sequence<I...>) noexcept
     -> supertuple::tuple_t<decltype(latch(tag_t<T, I>()))...>;
+
+REFLECTOR_DISABLE_CLANG_WARNING_END("-Wmissing-braces")
 
     /**
      * Retrieves the tuple of extracted property member types of the given target

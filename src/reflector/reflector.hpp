@@ -9,6 +9,7 @@
 #include <utility>
 
 #include <reflector/environment.h>
+#include <reflector/detail/utility.hpp>
 #include <reflector/provider.hpp>
 
 REFLECTOR_BEGIN_NAMESPACE
@@ -21,19 +22,20 @@ REFLECTOR_BEGIN_NAMESPACE
  * @since 1.0
  */
 template <typename T>
-class reflection_t : public decltype(provider_t<std::remove_cv_t<T>>::provide())::reference_tuple_t
+class reflection_t
+  : public decltype(provider_t<std::remove_cv_t<T>>::provide())::template qualified_reference_tuple_t<T>
 {
     public:
         typedef T target_t;
 
     private:
         typedef decltype(provider_t<std::remove_cv_t<T>>::provide()) provider_t;
-        typedef typename provider_t::reference_tuple_t super_t;
+        typedef typename provider_t::template qualified_reference_tuple_t<T> super_t;
 
     static_assert(
         sizeof (typename provider_t::target_t) == sizeof (T) &&
         alignof(typename provider_t::target_t) == alignof(T) &&
-        ((std::is_union_v<T> && std::is_same_v<typename provider_t::target_t, T>) ||
+        ((std::is_union_v<T> && std::is_same_v<typename provider_t::target_t, std::remove_cv_t<T>>) ||
             std::is_base_of_v<typename provider_t::target_t, T>)
       , "the produced reflection type is incompatible with the target type");
 
@@ -43,11 +45,12 @@ class reflection_t : public decltype(provider_t<std::remove_cv_t<T>>::provide())
 
     public:
         REFLECTOR_INLINE reflection_t() noexcept = delete;
+        REFLECTOR_INLINE reflection_t(T&&) noexcept = delete;
         REFLECTOR_INLINE reflection_t(const reflection_t&) noexcept = default;
         REFLECTOR_INLINE reflection_t(reflection_t&&) noexcept = default;
 
         /**
-         * Reflects over an instance and gathers refereces to its members.
+         * Reflects over an instance and gathers references to its members.
          * @param target The target instance to get references from.
          */
         REFLECTOR_CUDA_INLINE reflection_t(T& target) noexcept
@@ -80,9 +83,17 @@ class reflection_t : public decltype(provider_t<std::remove_cv_t<T>>::provide())
         template <size_t N>
         REFLECTOR_CUDA_CONSTEXPR static auto member(T& target) noexcept
         -> typename reference_tuple_t::template element_t<N> {
-            using E = typename reflection_tuple_t::template element_t<N>;
-            return *reinterpret_cast<E*>((uint8_t*) &target + offset<N>());
+            using E = std::remove_reference_t<typename reference_tuple_t::template element_t<N>>;
+            using byte_t = detail::copy_qualifiers_t<T, unsigned char>;
+            return *reinterpret_cast<E*>(reinterpret_cast<byte_t*>(&target) + offset<N>());
         }
+
+        /**
+         * Rejects rvalues to prevent a member reference from outliving a temporary.
+         * @tparam N The requested member index.
+         */
+        template <size_t N>
+        REFLECTOR_CUDA_CONSTEXPR static auto member(T&&) noexcept -> void = delete;
 
     private:
         /**

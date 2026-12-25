@@ -15,23 +15,19 @@ C++17 provides very limited interfaces to explore or iterate over the properties
 of a struct. This library comes in handy to widen the possibilities up when introspecting
 a type in compile-time.
 
-Please, keep in mind that the "features" exploited by this library to automatically
-extract the types of a struct may not be well-defined and vary a lot between different
-compilers versions. Therefore, it is prefereable to use the manually-provided reflection
-interface.
-
 ## Features
 
-- **Header-only**: Include a single header and you are ready to go.
-- **Automatic Field Registration**: No extra boilerplate code for POD structs.
-- **Template Metaprogramming**: Leverages compile-time evaluation for efficiency.
-- **Compile-time Reflection**: All field values and offsets are mapped at compile time.
+- **Header-only** distribution with SuperTuple as a dependency.
+- **Automatic field discovery** for simple trivial aggregates on supported compilers.
+- **Explicit providers** for describing fields in declaration order.
+- **Compile-time reflection** of field types and indices. Field values come from
+  the reflected object at runtime.
 
 ## Example
 
 Include `<reflector/api.h>` and specialize `reflector::provider_t` for your type.
-List every field in declaration order. This example updates a point through indexed
-access and structured bindings.
+List every field in declaration order. Fields can have types without default constructors.
+This example reads a point's coordinates through structured bindings.
 
 ```cpp
 #include <cassert>
@@ -54,8 +50,10 @@ int main()
 }
 ```
 
-Keep the object alive while using the reflection or any references obtained from
-it. For simple trivial aggregates, you can try omitting the specialization. Automatic
+Reflect an lvalue and keep it alive while using the reflection or any references
+obtained from it. Field references preserve the object's `const` and `volatile` qualifiers.
+
+For simple trivial aggregates, you can try omitting the specialization. Automatic
 discovery depends on compiler behavior. Prefer an explicit provider for portable
 code.
 
