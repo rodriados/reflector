@@ -1,8 +1,12 @@
 # Reflector
-![license MIT](https://img.shields.io/badge/license-MIT-lightgrey.svg)
-![version 1.0](https://img.shields.io/badge/version-1.0-green.svg)
+[![MIT license](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/rodriados/reflector)](https://github.com/rodriados/reflector/releases/latest)
+[![CI](https://img.shields.io/github/check-suites/rodriados/reflector/master?logo=github)](https://github.com/rodriados/reflector/actions)
 
-A simple struct reflection framework for C++17.
+Reflector is a header-only C++17 library that exposes a struct's fields as a tuple
+of references. Use compile-time indices or structured bindings to read and update
+the original object. You can write generic code that works with fields without knowing
+their names.
 
 ## Motivation
 Several programming languages provide tools and features for a type to be introspected
@@ -23,38 +27,65 @@ interface.
 - **Template Metaprogramming**: Leverages compile-time evaluation for efficiency.
 - **Compile-time Reflection**: All field values and offsets are mapped at compile time.
 
-## Install
-**Reflector** is a single-header library. To use it:
-- Either **copy the header** by downloading `reflector.h` from the
-[latest release](https://github.com/rodriados/reflector/releases/latest) and including
-it directly in your project.
-- Or use **CMake integration** to install via CMake for project or system-wide use.
-**Reflector** depends on the [SuperTuple](https://github.com/rodriados/supertuple)
-library for creating memory-aligned tuples with raw C++ structs.
-
-## Usage
-**Reflector** provides a generic reflector type, `reflector::reflection_t`, to reflect
-over any POD type. Below is an example of usage.
-
 ## Example
-If automatic reflection is possible with your configuration, it is as easy as:
+
+Include `<reflector/api.h>` and specialize `reflector::provider_t` for your type.
+List every field in declaration order. This example updates a point through indexed
+access and structured bindings.
+
 ```cpp
+#include <cassert>
 #include <reflector/api.h>
 
 struct point_t { int x, y; };
 
-const auto point = point_t {3, 4};
-const auto r = reflector::reflection_t(point);
-const auto x = r.get<0>(); // x == 3
+template <>
+struct reflector::provider_t<point_t> {
+    static constexpr auto provide() noexcept {
+        return reflector::provide(&point_t::x, &point_t::y);
+    }
+};
+
+int main()
+{
+    point_t point {3, 4};
+    auto [x, y] = reflector::reflection_t(point);
+    assert(x == 3 && y == 4);
+}
 ```
 
-## License
+Keep the object alive while using the reflection or any references obtained from
+it. For simple trivial aggregates, you can try omitting the specialization. Automatic
+discovery depends on compiler behavior. Prefer an explicit provider for portable
+code.
 
-**Reflector** is licensed under the MIT License. See
-[LICENSE](https://github.com/rodriados/reflector/blob/main/LICENSE) for details.
+## Installation
+
+With a Reflector checkout in `external/reflector`, add these lines after creating
+your CMake target. CMake fetches [SuperTuple](https://github.com/rodriados/supertuple)
+and makes its headers available to your target.
+
+```cmake
+add_subdirectory(external/reflector)
+target_link_libraries(my_app PRIVATE Reflector::Reflector)
+```
+
+For a single-header distribution, download `reflector.h` from the
+[latest release](https://github.com/rodriados/reflector/releases/latest) and include
+`<reflector.h>`. You still need SuperTuple on the include path.
+
+## Documentation
+
+- [Using Reflector](docs/usage.md) covers providers, field indices, arrays, nested
+  structs and generic iteration.
+- [Building and integration](docs/building.md) covers CMake, header selection, testing
+  and generating the release header.
 
 ## Contributing
 
-Contributions are welcome! Please submit issues or pull requests via the
-[GitHub repository](https://github.com/rodriados/reflector). Ensure code follows
-C++17 standards and includes appropriate tests.
+Issues and pull requests are welcome on [GitHub](https://github.com/rodriados/reflector).
+Keep changes compatible with C++17 and include tests for new behavior.
+
+## License
+
+Reflector is available under the [MIT License](LICENSE).
